@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🎮 Game Analytics Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: linear-gradient(to right, #141e30, #243b55);
+    color: white;
+  }
+
+  header {
+    text-align: center;
+    padding: 20px;
+    font-size: 26px;
+    font-weight: bold;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    padding: 15px;
+  }
+
+  select, button {
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    font-size: 14px;
+  }
+
+  button {
+    background-color: #4CAF50;
+    color: white;
+    cursor: pointer;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .chart-container {
+    background: white;
+    border-radius: 12px;
+    padding: 15px;
+    color: black;
+    animation: fadeIn 0.8s ease-in-out;
+  }
+
+  canvas {
+    max-height: 300px;
+  }
+
+  @keyframes fadeIn {
+    from {opacity: 0; transform: translateY(10px);}
+    to {opacity: 1; transform: translateY(0);}
+  }
+</style>
+</head>
+
+<body>
+
+<header>🎮 Interactive Game Dashboard</header>
+
+<div class="controls">
+  <select id="genreFilter">
+    <option value="all">All Genres</option>
+    <option value="Sandbox">Sandbox</option>
+    <option value="Action">Action</option>
+    <option value="Puzzle">Puzzle</option>
+    <option value="Sports">Sports</option>
+    <option value="Battle Royale">Battle Royale</option>
+    <option value="Racing">Racing</option>
+  </select>
+
+  <select id="sortOption">
+    <option value="default">Sort Default</option>
+    <option value="asc">Sort Ascending</option>
+    <option value="desc">Sort Descending</option>
+  </select>
+
+  <button onclick="updateDashboard()">Apply</button>
+</div>
+
+<div class="grid">
+  <div class="chart-container">
+    <h3>📊 Sales Comparison</h3>
+    <canvas id="barChart"></canvas>
+  </div>
+
+  <div class="chart-container">
+    <h3>🥧 Genre Distribution</h3>
+    <canvas id="pieChart"></canvas>
+  </div>
+
+  <div class="chart-container">
+    <h3>📈 Sales Trend by Year</h3>
+    <canvas id="lineChart"></canvas>
+  </div>
+</div>
+
+<script>
+const gameData = [
+  {name: "Minecraft", sales: 300, genre: "Sandbox", year: 2011},
+  {name: "GTA V", sales: 185, genre: "Action", year: 2013},
+  {name: "Tetris", sales: 520, genre: "Puzzle", year: 1984},
+  {name: "Wii Sports", sales: 83, genre: "Sports", year: 2006},
+  {name: "PUBG", sales: 75, genre: "Battle Royale", year: 2017},
+  {name: "Mario Kart 8", sales: 60, genre: "Racing", year: 2014},
+  {name: "Fortnite", sales: 70, genre: "Battle Royale", year: 2017}
+];
+
+let barChart, pieChart, lineChart;
+
+function randomColors(count) {
+  return Array.from({length: count}, () =>
+    `hsl(${Math.random()*360}, 70%, 60%)`
+  );
+}
+
+function createBarChart(data) {
+  if (barChart) barChart.destroy();
+
+  barChart = new Chart(document.getElementById("barChart"), {
+    type: 'bar',
+    data: {
+      labels: data.map(g => g.name),
+      datasets: [{
+        label: 'Sales (Millions)',
+        data: data.map(g => g.sales),
+        backgroundColor: randomColors(data.length)
+      }]
+    },
+    options: {
+      animation: { duration: 1000 },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+}
+
+function createPieChart(data) {
+  if (pieChart) pieChart.destroy();
+
+  const genreCounts = {};
+  data.forEach(g => {
+    genreCounts[g.genre] = (genreCounts[g.genre] || 0) + 1;
+  });
+
+  pieChart = new Chart(document.getElementById("pieChart"), {
+    type: 'pie',
+    data: {
+      labels: Object.keys(genreCounts),
+      datasets: [{
+        data: Object.values(genreCounts),
+        backgroundColor: randomColors(Object.keys(genreCounts).length)
+      }]
+    },
+    options: {
+      animation: { duration: 1000 }
+    }
+  });
+}
+
+function createLineChart(data) {
+  if (lineChart) lineChart.destroy();
+
+  const sorted = [...data].sort((a,b) => a.year - b.year);
+
+  lineChart = new Chart(document.getElementById("lineChart"), {
+    type: 'line',
+    data: {
+      labels: sorted.map(g => g.year),
+      datasets: [{
+        label: 'Sales Over Time',
+        data: sorted.map(g => g.sales),
+        fill: false,
+        tension: 0.3
+      }]
+    },
+    options: {
+      animation: { duration: 1000 },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+}
+
+function updateDashboard() {
+  let filtered = [...gameData];
+
+  const genre = document.getElementById("genreFilter").value;
+  const sort = document.getElementById("sortOption").value;
+
+  // Filter
+  if (genre !== "all") {
+    filtered = filtered.filter(g => g.genre === genre);
+  }
+
+  // Sort
+  if (sort === "asc") {
+    filtered.sort((a,b) => a.sales - b.sales);
+  } else if (sort === "desc") {
+    filtered.sort((a,b) => b.sales - a.sales);
+  }
+
+  createBarChart(filtered);
+  createPieChart(filtered);
+  createLineChart(filtered);
+}
+
+// Initial load
+updateDashboard();
+</script>
+
+</body>
+</html>
